@@ -435,53 +435,38 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="text-lg sm:text-xl font-bold">Parallel Parking Simulator</h2>
-            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Switch between the four-step guided demo and Free Drive. In Free Drive, steer the silver sedan into the cone-marked bay.</p>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Drive the silver sedan into the cone-marked bay. Use touch controls on mobile or keyboard controls on desktop.</p>
           </div>
-          <span id="parkingStatus" class="rounded-full bg-blue-50 dark:bg-blue-900/40 px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300" aria-live="polite">Ready to practice</span>
-        </div>
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Drive mode">
-          <button id="parkingGuidedModeBtn" type="button" aria-pressed="true" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Guided Demo</button>
-          <button id="parkingFreeModeBtn" type="button" aria-pressed="false" class="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">Free Drive</button>
+          <span id="parkingStatus" class="rounded-full bg-blue-50 dark:bg-blue-900/40 px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300" aria-live="polite">Ready to drive</span>
         </div>
         <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-700">
           <canvas id="parkingCanvas" width="900" height="330" class="block h-auto w-full" role="img" aria-label="Top-down road with a curb, two orange cones framing a parking bay, and a movable silver sedan"></canvas>
         </div>
-        <div id="parkingGuidedControls" class="space-y-3">
-        <div id="parkingPhases" class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="Parking maneuver phases">
-          <button type="button" data-parking-phase="0" aria-pressed="true" class="parking-phase rounded-xl border-2 border-blue-500 bg-blue-50 dark:bg-blue-950/50 p-3 text-left text-sm font-semibold">1. Align &amp; Signal</button>
-          <button type="button" data-parking-phase="1" aria-pressed="false" class="parking-phase rounded-xl border-2 border-slate-200 dark:border-slate-700 p-3 text-left text-sm font-semibold">2. Reverse at 45°</button>
-          <button type="button" data-parking-phase="2" aria-pressed="false" class="parking-phase rounded-xl border-2 border-slate-200 dark:border-slate-700 p-3 text-left text-sm font-semibold">3. Counter-Steer</button>
-          <button type="button" data-parking-phase="3" aria-pressed="false" class="parking-phase rounded-xl border-2 border-slate-200 dark:border-slate-700 p-3 text-left text-sm font-semibold">4. Straighten &amp; Center</button>
-        </div>
-        <div class="flex flex-wrap gap-2" aria-label="Simulator playback controls">
-          <button id="parkingPlayBtn" type="button" class="min-h-11 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">▶ Play</button>
-          <button id="parkingPauseBtn" type="button" class="min-h-11 rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">⏸ Pause</button>
-          <button id="parkingResetBtn" type="button" class="min-h-11 rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">↺ Reset</button>
-        </div>
-        </div>
-        <div id="parkingFreeControls" class="hidden space-y-3">
-          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Keyboard: W/↑ gas, S/↓ reverse, A/← and D/→ steer, Space brake, Q/E signals. Steering only turns the sedan while it is moving.</p>
-          <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-            <div id="virtualWheel" class="mx-auto flex h-32 w-32 touch-none select-none items-center justify-center rounded-full border-[10px] border-slate-500 bg-slate-200 shadow-inner sm:mx-0" role="slider" aria-label="Virtual steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="space-y-3">
+          <p class="text-sm text-slate-700 dark:text-slate-200"><strong>Keyboard:</strong> W/↑ gas · S/↓ reverse · A/← and D/→ steer · Space brake · Q/E signals.</p>
+          <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div id="virtualWheel" class="mx-auto flex h-36 w-36 touch-none select-none items-center justify-center rounded-full border-[10px] border-slate-500 bg-slate-200 shadow-inner sm:mx-0" role="slider" aria-label="Virtual steering wheel; drag to steer and release to center" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0">
               <svg id="virtualWheelSpokes" viewBox="0 0 100 100" class="h-full w-full text-slate-700" aria-hidden="true">
                 <circle cx="50" cy="50" r="8" fill="currentColor" />
                 <path d="M50 49V15M44 55L20 74M56 55L80 74" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
               </svg>
             </div>
             <div class="grid grid-cols-3 gap-2 sm:min-w-72">
-              <button type="button" data-drive-control="gas" class="drive-pedal min-h-14 touch-none rounded-xl bg-emerald-600 px-3 py-2 text-sm font-bold text-white active:bg-emerald-700"><span class="block">Gas</span><span class="text-[10px] font-medium">D touch pedal</span></button>
-              <button type="button" data-drive-control="reverse" class="drive-pedal min-h-14 touch-none rounded-xl bg-amber-500 px-3 py-2 text-sm font-bold text-slate-950 active:bg-amber-600"><span class="block">Reverse</span><span class="text-[10px] font-medium">R</span></button>
-              <button type="button" data-drive-control="brake" class="drive-pedal min-h-14 touch-none rounded-xl bg-rose-600 px-3 py-2 text-sm font-bold text-white active:bg-rose-700"><span class="block">Brake</span><span class="text-[10px] font-medium">Hold</span></button>
+              <button type="button" data-drive-control="gas" aria-label="Hold gas pedal" class="drive-pedal min-h-16 touch-none rounded-xl bg-emerald-600 px-2 py-3 text-sm font-bold text-white active:bg-emerald-700"><span class="block">Gas</span><span class="text-[10px] font-medium">Touch pedal</span></button>
+              <button type="button" data-drive-control="reverse" aria-label="Hold reverse pedal" class="drive-pedal min-h-16 touch-none rounded-xl bg-amber-500 px-2 py-3 text-sm font-bold text-slate-950 active:bg-amber-600"><span class="block">Reverse</span><span class="text-[10px] font-medium">R</span></button>
+              <button type="button" data-drive-control="brake" aria-label="Hold brake pedal" class="drive-pedal min-h-16 touch-none rounded-xl bg-rose-600 px-2 py-3 text-sm font-bold text-white active:bg-rose-700"><span class="block">Brake</span><span class="text-[10px] font-medium">Hold</span></button>
             </div>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" data-drive-signal="left" class="drive-signal rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold dark:border-slate-700">← Left signal (Q)</button>
-            <button type="button" data-drive-signal="right" class="drive-signal rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold dark:border-slate-700">Right signal (E) →</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-drive-signal="left" aria-pressed="false" class="drive-signal min-h-12 touch-none rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold dark:border-slate-700">← Left signal</button>
+            <button type="button" data-drive-signal="right" aria-pressed="false" class="drive-signal min-h-12 touch-none rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold dark:border-slate-700">Right signal →</button>
           </div>
+          <p class="text-center text-xs text-slate-500 dark:text-slate-400">Drag the wheel to steer; it returns to center when released. Hold a pedal to drive.</p>
+          <button id="parkingResetBtn" type="button" class="min-h-12 w-full touch-none rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">↺ Reset car</button>
         </div>
         <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/40">
-          <h3 id="parkingTipTitle" class="text-sm font-bold text-blue-800 dark:text-blue-200">Step 1: Align &amp; Signal</h3>
-          <p id="parkingTip" class="mt-1 text-sm text-blue-900 dark:text-blue-100" aria-live="polite">Signal toward the curb. Stop parallel to the front vehicle with a safe side gap and check mirrors and blind spots.</p>
+          <h3 class="text-sm font-bold text-blue-800 dark:text-blue-200">Parking practice tip</h3>
+          <p class="mt-1 text-sm text-blue-900 dark:text-blue-100">Use slow, controlled inputs. Check mirrors and blind spots, signal before maneuvering, and stop if you lose a safe clearance.</p>
         </div>
         <div id="parkingCollision" class="hidden rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200" role="alert">
           Cone or curb contact. Stop, review your steering and clearance, then reset to try again.
@@ -1219,27 +1204,13 @@
       const ctx = canvas?.getContext('2d');
       if (!ctx) return;
 
-      const phases = [
-        { title: 'Step 1: Align & Signal', tip: 'Signal toward the curb. Stop parallel to the front vehicle with a safe side gap and check mirrors and blind spots.', pose: { x: 210, y: 130, angle: 0 } },
-        { title: 'Step 2: Reverse at 45°', tip: 'Reverse slowly while turning toward the curb. Pause when the vehicle reaches about a 45° angle, and keep checking around the vehicle.', pose: { x: 370, y: 160, angle: 38 } },
-        { title: 'Step 3: Counter-Steer', tip: 'When the rear has entered the space, counter-steer away from the curb. Continue reversing slowly while watching both ends of the vehicle.', pose: { x: 425, y: 202, angle: -25 } },
-        { title: 'Step 4: Straighten & Center', tip: 'Straighten the wheels and center the sedan between the cones. Stop with safe clearance from the curb and both cones.', pose: { x: 450, y: 215, angle: 0 } }
-      ];
       const startPose = { x: 90, y: 130, angle: 0 };
-      const phaseButtons = [...document.querySelectorAll('.parking-phase')];
-      const tipTitle = document.getElementById('parkingTipTitle');
-      const tip = document.getElementById('parkingTip');
       const status = document.getElementById('parkingStatus');
-      const guidedControls = document.getElementById('parkingGuidedControls');
-      const freeControls = document.getElementById('parkingFreeControls');
       const collisionNotice = document.getElementById('parkingCollision');
       const successBadge = document.getElementById('parkingSuccessBadge');
       const wheel = document.getElementById('virtualWheel');
-      let phaseIndex = 0;
-      let progress = 0;
-      let playing = false;
       let lastFrame = 0;
-      let mode = 'guided';
+      let frameRequest = 0;
       let collision = false;
       let parked = false;
       let wheelDragging = false;
@@ -1248,32 +1219,16 @@
       const keys = new Set();
       const touch = { gas: false, reverse: false, brake: false };
       const drive = { x: startPose.x, y: startPose.y, angle: 0, speed: 0, steering: 0, signal: null };
-      const cones = [{ x: 350, y: 226 }, { x: 550, y: 226 }];
+      const cones = [
+        { x: 350, y: 190, end: 'rear' }, { x: 350, y: 215, end: 'rear' }, { x: 350, y: 240, end: 'rear' },
+        { x: 550, y: 190, end: 'front' }, { x: 550, y: 215, end: 'front' }, { x: 550, y: 240, end: 'front' }
+      ];
       const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
       const approachZero = (value, amount) => Math.abs(value) <= amount ? 0 : value - Math.sign(value) * amount;
 
       function setStatus(text, kind = 'blue') {
         status.textContent = text;
         status.className = `rounded-full px-3 py-1 text-xs font-semibold ${kind === 'red' ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200' : kind === 'green' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200' : 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}`;
-      }
-
-      function setPhase(nextIndex) {
-        phaseIndex = nextIndex;
-        progress = 0;
-        playing = false;
-        lastFrame = 0;
-        phaseButtons.forEach((button, index) => {
-          const active = index === phaseIndex;
-          button.setAttribute('aria-pressed', String(active));
-          button.classList.toggle('border-blue-500', active);
-          button.classList.toggle('bg-blue-50', active);
-          button.classList.toggle('dark:bg-blue-950/50', active);
-          button.classList.toggle('border-slate-200', !active);
-          button.classList.toggle('dark:border-slate-700', !active);
-        });
-        tipTitle.textContent = phases[phaseIndex].title;
-        tip.textContent = phases[phaseIndex].tip;
-        setStatus(`Step ${phaseIndex + 1} of ${phases.length}`);
       }
 
       function roundedRect(x, y, width, height, radius) {
@@ -1359,17 +1314,6 @@
           ctx.fillText(label, 0, width / 2 + 19);
         }
         ctx.restore();
-      }
-
-      function currentPose() {
-        const from = phaseIndex === 0 ? startPose : phases[phaseIndex - 1].pose;
-        const to = phases[phaseIndex].pose;
-        const eased = progress * progress * (3 - 2 * progress);
-        return {
-          x: from.x + (to.x - from.x) * eased,
-          y: from.y + (to.y - from.y) * eased,
-          angle: from.angle + (to.angle - from.angle) * eased
-        };
       }
 
       function drawCone(cone, hit) {
@@ -1468,48 +1412,40 @@
         ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(96, 165, 250, 0.85)'; ctx.lineWidth = 2;
         ctx.strokeRect(362, 174, 176, 84); ctx.setLineDash([]);
         ctx.fillStyle = '#dbeafe'; ctx.font = '600 11px Inter, sans-serif'; ctx.fillText('PARKING BAY', 450, 190);
+        ctx.fillStyle = '#fff7ed'; ctx.font = '700 10px Inter, sans-serif';
+        ctx.fillText('BACK · 3 CONES', 350, 166); ctx.fillText('FRONT · 3 CONES', 550, 166);
+      }
+
+      function isSimulatorVisible() {
+        return document.visibilityState === 'visible' && !document.getElementById('tab-classroom').classList.contains('hidden');
+      }
+
+      function shouldAnimate() {
+        return isSimulatorVisible() && !collision && !parked && (
+          Boolean(drive.signal) || Math.abs(drive.speed) > 0.15 || Math.abs(drive.steering) > 0.01 ||
+          wheelDragging || keys.size > 0 || touch.gas || touch.reverse || touch.brake
+        );
       }
 
       function draw(timestamp) {
+        frameRequest = 0;
+        if (!isSimulatorVisible()) { lastFrame = 0; return; }
         const dt = lastFrame ? Math.min((timestamp - lastFrame) / 1000, 0.05) : 0;
-        if (mode === 'guided' && playing && lastFrame) {
-          progress += dt / 1.55;
-          if (progress >= 1) {
-            if (phaseIndex < phases.length - 1) {
-              phaseIndex++;
-              progress = 0;
-              setPhase(phaseIndex);
-              playing = true;
-            } else {
-              progress = 1;
-              playing = false;
-              setStatus('Guided demo complete');
-            }
-          }
-        }
-        if (mode === 'free') updateFreeDrive(dt);
+        updateFreeDrive(dt);
         lastFrame = timestamp;
         const blinkOn = Math.floor(timestamp / 480) % 2 === 0;
         drawRoad();
         cones.forEach(cone => drawCone(cone, collision));
-        const guidedSignal = phaseIndex < 2 ? 'right' : phaseIndex === 2 ? 'left' : null;
-        const pose = mode === 'guided' ? currentPose() : { x: drive.x, y: drive.y, angle: drive.angle * 180 / Math.PI };
-        const signalSide = mode === 'guided' ? guidedSignal : drive.signal;
-        drawCar(pose, collision ? '#fca5a5' : '#cbd5e1', 'SILVER SEDAN', signalSide, blinkOn, true, mode === 'free' ? drive.steering : 0, mode === 'free' && (touch.brake || keys.has('Space')), collision);
-        requestAnimationFrame(draw);
+        const pose = { x: drive.x, y: drive.y, angle: drive.angle * 180 / Math.PI };
+        drawCar(pose, collision ? '#fca5a5' : '#cbd5e1', 'SILVER SEDAN', drive.signal, blinkOn, true, drive.steering, touch.brake || keys.has('Space'), collision);
+        if (shouldAnimate()) frameRequest = requestAnimationFrame(draw);
+        else lastFrame = 0;
       }
 
-      phaseButtons.forEach((button, index) => button.addEventListener('click', () => setPhase(index)));
-      document.getElementById('parkingPlayBtn').addEventListener('click', () => {
-        if (phaseIndex === phases.length - 1 && progress >= 1) setPhase(0);
-        playing = true;
-        lastFrame = 0;
-        setStatus(`Playing step ${phaseIndex + 1}`);
-      });
-      document.getElementById('parkingPauseBtn').addEventListener('click', () => {
-        playing = false;
-        setStatus(`Paused at step ${phaseIndex + 1}`);
-      });
+      function requestDraw() {
+        if (!frameRequest && isSimulatorVisible()) frameRequest = requestAnimationFrame(draw);
+      }
+
       function resetFreeDrive() {
         drive.x = startPose.x; drive.y = startPose.y; drive.angle = 0; drive.speed = 0; drive.steering = 0; drive.signal = null;
         wheelDragAmount = 0; wheelDragging = false; collision = false; parked = false;
@@ -1517,33 +1453,18 @@
         collisionNotice.classList.add('hidden'); successBadge.classList.add('hidden');
         canvas.classList.remove('ring-4', 'ring-red-500');
         wheel.style.transform = 'rotate(0deg)'; wheel.setAttribute('aria-valuenow', '0');
-        document.querySelectorAll('.drive-signal').forEach(button => button.classList.remove('bg-amber-100', 'dark:bg-amber-900/50'));
+        document.querySelectorAll('.drive-signal').forEach(button => {
+          button.classList.remove('bg-amber-100', 'dark:bg-amber-900/50');
+          button.setAttribute('aria-pressed', 'false');
+        });
         setStatus('Ready to drive');
+        requestDraw();
       }
-      document.getElementById('parkingResetBtn').addEventListener('click', () => setPhase(0));
+      document.getElementById('parkingResetBtn').addEventListener('click', resetFreeDrive);
       document.getElementById('parkingCollisionResetBtn').addEventListener('click', resetFreeDrive);
-      document.getElementById('parkingGuidedModeBtn').addEventListener('click', () => {
-        mode = 'guided'; playing = false; resetFreeDrive(); setPhase(phaseIndex);
-        guidedControls.classList.remove('hidden'); freeControls.classList.add('hidden');
-        document.getElementById('parkingGuidedModeBtn').setAttribute('aria-pressed', 'true');
-        document.getElementById('parkingFreeModeBtn').setAttribute('aria-pressed', 'false');
-        document.getElementById('parkingGuidedModeBtn').className = 'rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white';
-        document.getElementById('parkingFreeModeBtn').className = 'rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700';
-        setStatus(`Step ${phaseIndex + 1} of ${phases.length}`);
-      });
-      document.getElementById('parkingFreeModeBtn').addEventListener('click', () => {
-        mode = 'free'; playing = false; resetFreeDrive();
-        tipTitle.textContent = 'Free Drive: Practice Safely';
-        tip.textContent = 'Use slow, controlled inputs. Check mirrors and blind spots, signal before maneuvering, and stop if you lose a safe clearance.';
-        guidedControls.classList.add('hidden'); freeControls.classList.remove('hidden');
-        document.getElementById('parkingFreeModeBtn').setAttribute('aria-pressed', 'true');
-        document.getElementById('parkingGuidedModeBtn').setAttribute('aria-pressed', 'false');
-        document.getElementById('parkingFreeModeBtn').className = 'rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white';
-        document.getElementById('parkingGuidedModeBtn').className = 'rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700';
-      });
       const mappedCodes = new Set(['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'Space', 'KeyQ', 'KeyE']);
       window.addEventListener('keydown', event => {
-        if (mode !== 'free' || !mappedCodes.has(event.code)) return;
+        if (!mappedCodes.has(event.code) || !isSimulatorVisible()) return;
         if (event.code.startsWith('Arrow') || event.code === 'Space') event.preventDefault();
         if ((event.code === 'KeyQ' || event.code === 'KeyE') && !event.repeat) {
           const nextSignal = event.code === 'KeyQ' ? 'left' : 'right';
@@ -1551,15 +1472,17 @@
           document.querySelectorAll('.drive-signal').forEach(button => {
             const active = button.dataset.driveSignal === drive.signal;
             button.classList.toggle('bg-amber-100', active); button.classList.toggle('dark:bg-amber-900/50', active);
+            button.setAttribute('aria-pressed', String(active));
           });
         } else keys.add(event.code);
+        requestDraw();
       });
-      window.addEventListener('keyup', event => keys.delete(event.code));
-      window.addEventListener('blur', () => { keys.clear(); touch.gas = touch.reverse = touch.brake = false; wheelDragging = false; });
+      window.addEventListener('keyup', event => { keys.delete(event.code); requestDraw(); });
+      window.addEventListener('blur', () => { keys.clear(); touch.gas = touch.reverse = touch.brake = false; wheelDragging = false; requestDraw(); });
       document.querySelectorAll('.drive-pedal').forEach(button => {
         const control = button.dataset.driveControl;
-        const release = () => { touch[control] = false; };
-        button.addEventListener('pointerdown', event => { event.preventDefault(); touch[control] = true; button.setPointerCapture?.(event.pointerId); });
+        const release = () => { touch[control] = false; requestDraw(); };
+        button.addEventListener('pointerdown', event => { event.preventDefault(); touch[control] = true; button.setPointerCapture?.(event.pointerId); requestDraw(); });
         button.addEventListener('pointerup', release);
         button.addEventListener('pointercancel', release);
         button.addEventListener('lostpointercapture', release);
@@ -1570,13 +1493,16 @@
         document.querySelectorAll('.drive-signal').forEach(signalButton => {
           const active = signalButton.dataset.driveSignal === drive.signal;
           signalButton.classList.toggle('bg-amber-100', active); signalButton.classList.toggle('dark:bg-amber-900/50', active);
+          signalButton.setAttribute('aria-pressed', String(active));
         });
+        requestDraw();
       }));
       wheel.addEventListener('pointerdown', event => {
         event.preventDefault(); wheel.setPointerCapture?.(event.pointerId); wheelDragging = true;
         const rect = wheel.getBoundingClientRect();
         wheelPointerAngle = Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2));
         wheelDragAmount = 0;
+        requestDraw();
       });
       wheel.addEventListener('pointermove', event => {
         if (!wheelDragging) return;
@@ -1587,13 +1513,23 @@
         if (delta < -Math.PI) delta += Math.PI * 2;
         wheelPointerAngle = angle;
         wheelDragAmount = clamp(wheelDragAmount + delta * 0.78, -0.52, 0.52);
+        requestDraw();
       });
-      const releaseWheel = () => { wheelDragging = false; wheelDragAmount = 0; };
+      const releaseWheel = () => { wheelDragging = false; wheelDragAmount = 0; requestDraw(); };
       wheel.addEventListener('pointerup', releaseWheel);
       wheel.addEventListener('pointercancel', releaseWheel);
       wheel.addEventListener('lostpointercapture', releaseWheel);
-      setPhase(0);
-      requestAnimationFrame(draw);
+      const classroomTab = document.getElementById('tab-classroom');
+      const tabObserver = new MutationObserver(() => {
+        if (isSimulatorVisible()) requestDraw();
+        else if (frameRequest) { cancelAnimationFrame(frameRequest); frameRequest = 0; lastFrame = 0; }
+      });
+      tabObserver.observe(classroomTab, { attributes: true, attributeFilter: ['class'] });
+      document.addEventListener('visibilitychange', () => {
+        if (isSimulatorVisible()) requestDraw();
+        else if (frameRequest) { cancelAnimationFrame(frameRequest); frameRequest = 0; lastFrame = 0; }
+      });
+      requestDraw();
     }
 
 
