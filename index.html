@@ -1131,6 +1131,15 @@
     document.querySelectorAll('.video-seek').forEach(button => {
       button.addEventListener('click', () => {
         const video = document.getElementById(button.dataset.video);
+        document.querySelectorAll('.video-seek[data-video="' + button.dataset.video + '"]').forEach(topicButton => {
+          const selected = topicButton === button;
+          topicButton.classList.toggle('border-blue-500', selected);
+          topicButton.classList.toggle('bg-blue-100', selected);
+          topicButton.classList.toggle('dark:bg-blue-900/50', selected);
+          topicButton.classList.toggle('ring-2', selected);
+          topicButton.classList.toggle('ring-blue-500', selected);
+          topicButton.setAttribute('aria-pressed', String(selected));
+        });
         const seek = () => {
           video.currentTime = Math.min(Number(button.dataset.seek), video.duration || Infinity);
           video.focus();
@@ -1184,9 +1193,6 @@
           });
           answers.appendChild(button);
         });
-        const active = document.querySelectorAll('.video-seek[data-video="' + videoId + '"]');
-        active.forEach(button => button.classList.toggle('ring-2', Number(button.dataset.seek) === item.at));
-        active.forEach(button => button.classList.toggle('ring-blue-500', Number(button.dataset.seek) === item.at));
       };
       render();
     }
