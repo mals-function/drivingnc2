@@ -221,6 +221,10 @@
         <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
           <div id="quizProgressBar" class="h-full bg-blue-600 transition-all duration-300 rounded-full" style="width: 0%"></div>
         </div>
+        <div id="quizHistory" class="hidden mt-4 rounded-xl border border-slate-200 dark:border-slate-700 p-4 text-left">
+          <h2 class="text-sm font-bold">Previous quiz scores</h2>
+          <ul id="quizHistoryList" class="mt-2 space-y-1 text-sm text-slate-600 dark:text-slate-300"></ul>
+        </div>
       </div>
 
       <!-- Active Quiz Card -->
@@ -944,6 +948,8 @@
     let quizOrder = [];
     let quizIndex = 0;
     let userAnswers = {}; // key: question id -> selected letter
+    const QUIZ_STATE_KEY = 'drivingNc2QuizProgress';
+    const QUIZ_HISTORY_KEY = 'drivingNc2QuizHistory';
 
     const quizCounter = document.getElementById('quizCounter');
     const quizScoreBadge = document.getElementById('quizScoreBadge');
@@ -957,6 +963,8 @@
     const qPrevBtn = document.getElementById('qPrevBtn');
     const qNextBtn = document.getElementById('qNextBtn');
     const quizFilterAllBtn = document.getElementById('quizFilterAllBtn');
+    const quizHistory = document.getElementById('quizHistory');
+    const quizHistoryList = document.getElementById('quizHistoryList');
 
     function initQuiz() {
       quizOrder = [...QUESTIONS].sort(() => Math.random() - 0.5);
@@ -965,6 +973,73 @@
       quizCard.classList.remove('hidden');
       quizSummary.classList.add('hidden');
       renderQuizQuestion();
+    }
+
+    function saveQuizProgress() {
+      try {
+        localStorage.setItem(QUIZ_STATE_KEY, JSON.stringify({
+          order: quizOrder.map(question => question.id),
+          index: quizIndex,
+          answers: userAnswers
+        }));
+      } catch (error) {
+        console.warn('Could not save quiz progress in this browser.', error);
+      }
+    }
+
+    function resumeQuizProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(QUIZ_STATE_KEY) || 'null');
+        if (!saved || !Array.isArray(saved.order) || saved.order.length !== QUESTIONS.length) return false;
+        const questionById = new Map(QUESTIONS.map(question => [String(question.id), question]));
+        const restoredOrder = saved.order.map(id => questionById.get(String(id)));
+        if (restoredOrder.some(question => !question) || new Set(saved.order.map(String)).size !== QUESTIONS.length) return false;
+        quizOrder = restoredOrder;
+        quizIndex = Number.isInteger(saved.index) ? Math.min(Math.max(saved.index, 0), quizOrder.length - 1) : 0;
+        userAnswers = saved.answers && typeof saved.answers === 'object' ? saved.answers : {};
+        return true;
+      } catch (error) {
+        console.warn('Could not restore saved quiz progress.', error);
+        return false;
+      }
+    }
+
+    function renderQuizHistory() {
+      let attempts = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(QUIZ_HISTORY_KEY) || '[]');
+        if (Array.isArray(saved)) attempts = saved;
+      } catch (error) {
+        console.warn('Could not read previous quiz scores.', error);
+      }
+      quizHistoryList.replaceChildren();
+      attempts.slice(0, 10).forEach(attempt => {
+        const row = document.createElement('li');
+        const date = new Date(attempt.completedAt);
+        const when = Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString();
+        row.textContent = `${when} — ${attempt.correct} / ${attempt.total} (${attempt.percent}%)`;
+        quizHistoryList.appendChild(row);
+      });
+      quizHistory.classList.toggle('hidden', attempts.length === 0);
+    }
+
+    function recordCompletedQuiz(correct, total) {
+      const percent = Math.round((correct / total) * 100);
+      let attempts = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(QUIZ_HISTORY_KEY) || '[]');
+        if (Array.isArray(saved)) attempts = saved;
+      } catch (error) {
+        console.warn('Could not read previous quiz scores.', error);
+      }
+      attempts.unshift({ correct, total, percent, completedAt: new Date().toISOString() });
+      try {
+        localStorage.setItem(QUIZ_HISTORY_KEY, JSON.stringify(attempts.slice(0, 50)));
+        localStorage.removeItem(QUIZ_STATE_KEY);
+      } catch (error) {
+        console.warn('Could not save the completed quiz score.', error);
+      }
+      renderQuizHistory();
     }
 
     quizFilterAllBtn.addEventListener('click', () => {
@@ -1038,6 +1113,8 @@
 
       qPrevBtn.disabled = quizIndex === 0;
       qNextBtn.textContent = quizIndex === quizOrder.length - 1 ? 'Finish & View Score →' : 'Next Question →';
+      qNextBtn.disabled = !allAnswered;
+      saveQuizProgress();
     }
 
     qPrevBtn.addEventListener('click', () => {
@@ -1054,9 +1131,21 @@
       } else {
         const { correct } = getQuizScore();
         const total = quizOrder.length;
+        const { answered } = getQuizScore();
+        if (answered !== total) {
+          const firstUnanswered = quizOrder.findIndex(question => {
+            const parts = question.parts || [question];
+            const answers = userAnswers[question.id] || [];
+            return answers.length !== parts.length || !answers.every(Boolean);
+          });
+          quizIndex = Math.max(0, firstUnanswered);
+          renderQuizQuestion();
+          return;
+        }
         const pct = Math.round((correct / total) * 100);
         document.getElementById('summaryScore').textContent = `${correct} / ${total}`;
         document.getElementById('summaryPercent').textContent = `${pct}%`;
+        recordCompletedQuiz(correct, total);
         quizCard.classList.add('hidden');
         quizSummary.classList.remove('hidden');
       }
@@ -1234,7 +1323,14 @@
     });
     renderClassroomCheck();
     // ==================== INITIALIZE ALL MODES ====================
-    initQuiz();
+    if (resumeQuizProgress()) {
+      quizCard.classList.remove('hidden');
+      quizSummary.classList.add('hidden');
+      renderQuizQuestion();
+    } else {
+      initQuiz();
+    }
+    renderQuizHistory();
     renderBlowbagets();
   </script>
 </body>
