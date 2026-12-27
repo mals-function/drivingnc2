@@ -230,12 +230,6 @@
             <span id="qCategoryBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
               Category
             </span>
-            <span id="qIdBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-              Item #1
-            </span>
-            <span id="qUpdatedBadge" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
-              Updated Key
-            </span>
           </div>
         </div>
 
@@ -957,8 +951,6 @@
     const quizCard = document.getElementById('quizCard');
     const quizSummary = document.getElementById('quizSummary');
     const qCategoryBadge = document.getElementById('qCategoryBadge');
-    const qIdBadge = document.getElementById('qIdBadge');
-    const qUpdatedBadge = document.getElementById('qUpdatedBadge');
     const qText = document.getElementById('qText');
     const qOptions = document.getElementById('qOptions');
     const qFeedback = document.getElementById('qFeedback');
@@ -994,8 +986,6 @@
       quizScoreBadge.textContent = `Score: ${score.correct} / ${score.answered}`;
       quizProgressBar.style.width = `${(score.answered / quizOrder.length) * 100}%`;
       qCategoryBadge.textContent = q.category;
-      qIdBadge.textContent = `Item #${q.id}`;
-      qUpdatedBadge.classList.toggle('hidden', !q.updated);
       qText.textContent = q.parts ? 'Question 30 has two parts. Answer both before moving on.' : q.question;
       qOptions.replaceChildren();
       parts.forEach((part, partIndex) => {
