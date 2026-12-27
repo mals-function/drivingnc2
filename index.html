@@ -431,6 +431,33 @@
         <h2 class="text-lg sm:text-xl font-bold">Classroom Notes &amp; Source Photos</h2>
         <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Clear reviewer notes from your class photos. Tap a topic to expand it, then try the short knowledge check.</p>
       </div>
+      <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold">Parallel Parking Simulator</h2>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Practice the sequence on a top-down road. The silver sedan parks between two vehicles.</p>
+          </div>
+          <span id="parkingStatus" class="rounded-full bg-blue-50 dark:bg-blue-900/40 px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300" aria-live="polite">Ready to practice</span>
+        </div>
+        <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-700">
+          <canvas id="parkingCanvas" width="900" height="330" class="block h-auto w-full" role="img" aria-label="Top-down road with a curb, two parked cars, and a silver sedan practicing parallel parking"></canvas>
+        </div>
+        <div id="parkingPhases" class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="Parking maneuver phases">
+          <button type="button" data-parking-phase="0" aria-pressed="true" class="parking-phase rounded-xl border-2 border-blue-500 bg-blue-50 dark:bg-blue-950/50 p-3 text-left text-sm font-semibold">1. Align &amp; Signal</button>
+          <button type="button" data-parking-phase="1" aria-pressed="false" class="parking-phase rounded-xl border-2 border-slate-200 dark:border-slate-700 p-3 text-left text-sm font-semibold">2. Reverse at 45°</button>
+          <button type="button" data-parking-phase="2" aria-pressed="false" class="parking-phase rounded-xl border-2 border-slate-200 dark:border-slate-700 p-3 text-left text-sm font-semibold">3. Counter-Steer</button>
+          <button type="button" data-parking-phase="3" aria-pressed="false" class="parking-phase rounded-xl border-2 border-slate-200 dark:border-slate-700 p-3 text-left text-sm font-semibold">4. Straighten &amp; Center</button>
+        </div>
+        <div class="flex flex-wrap gap-2" aria-label="Simulator playback controls">
+          <button id="parkingPlayBtn" type="button" class="min-h-11 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">▶ Play</button>
+          <button id="parkingPauseBtn" type="button" class="min-h-11 rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">⏸ Pause</button>
+          <button id="parkingResetBtn" type="button" class="min-h-11 rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">↺ Reset</button>
+        </div>
+        <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/40">
+          <h3 id="parkingTipTitle" class="text-sm font-bold text-blue-800 dark:text-blue-200">Step 1: Align &amp; Signal</h3>
+          <p id="parkingTip" class="mt-1 text-sm text-blue-900 dark:text-blue-100" aria-live="polite">Signal toward the curb. Stop parallel to the front vehicle with a safe side gap and check mirrors and blind spots.</p>
+        </div>
+      </article>
       <div class="grid md:grid-cols-2 gap-5">
         <figure class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
           <a href="sources/958208979_1687777279759185_3153614606210495682_n.jpg" target="_blank" rel="noopener" class="block"><img src="sources/958208979_1687777279759185_3153614606210495682_n.jpg" alt="Classroom whiteboard listing Driving NC II training details and four core competencies" width="2048" height="1152" loading="lazy" class="w-full h-auto" /></a>
@@ -1155,6 +1182,185 @@
     document.getElementById('summaryRestartBtn').addEventListener('click', initQuiz);
 
 
+    // ==================== PARALLEL PARKING CANVAS SIMULATOR ====================
+    function initParkingSimulator() {
+      const canvas = document.getElementById('parkingCanvas');
+      const ctx = canvas?.getContext('2d');
+      if (!ctx) return;
+
+      const phases = [
+        { title: 'Step 1: Align & Signal', tip: 'Signal toward the curb. Stop parallel to the front vehicle with a safe side gap and check mirrors and blind spots.', pose: { x: 210, y: 130, angle: 0 } },
+        { title: 'Step 2: Reverse at 45°', tip: 'Reverse slowly while turning toward the curb. Pause when the vehicle reaches about a 45° angle, and keep checking around the vehicle.', pose: { x: 355, y: 155, angle: 38 } },
+        { title: 'Step 3: Counter-Steer', tip: 'When the rear has entered the space, counter-steer away from the curb. Continue reversing slowly while watching both ends of the vehicle.', pose: { x: 425, y: 202, angle: -25 } },
+        { title: 'Step 4: Straighten & Center', tip: 'Straighten the wheels and center the sedan between the parked vehicles. Stop with safe clearance from the curb and both vehicles.', pose: { x: 450, y: 215, angle: 0 } }
+      ];
+      const startPose = { x: 90, y: 130, angle: 0 };
+      const phaseButtons = [...document.querySelectorAll('.parking-phase')];
+      const tipTitle = document.getElementById('parkingTipTitle');
+      const tip = document.getElementById('parkingTip');
+      const status = document.getElementById('parkingStatus');
+      let phaseIndex = 0;
+      let progress = 0;
+      let playing = false;
+      let lastFrame = 0;
+
+      function setPhase(nextIndex) {
+        phaseIndex = nextIndex;
+        progress = 0;
+        playing = false;
+        lastFrame = 0;
+        phaseButtons.forEach((button, index) => {
+          const active = index === phaseIndex;
+          button.setAttribute('aria-pressed', String(active));
+          button.classList.toggle('border-blue-500', active);
+          button.classList.toggle('bg-blue-50', active);
+          button.classList.toggle('dark:bg-blue-950/50', active);
+          button.classList.toggle('border-slate-200', !active);
+          button.classList.toggle('dark:border-slate-700', !active);
+        });
+        tipTitle.textContent = phases[phaseIndex].title;
+        tip.textContent = phases[phaseIndex].tip;
+        status.textContent = `Step ${phaseIndex + 1} of ${phases.length}`;
+      }
+
+      function roundedRect(x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + width, y, x + width, y + height, r);
+        ctx.arcTo(x + width, y + height, x, y + height, r);
+        ctx.arcTo(x, y + height, x, y, r);
+        ctx.arcTo(x, y, x + width, y, r);
+        ctx.closePath();
+      }
+
+      function drawCar(pose, color, label, signalSide, blinkOn, moving = false) {
+        ctx.save();
+        ctx.translate(pose.x, pose.y);
+        ctx.rotate(pose.angle * Math.PI / 180);
+        const length = moving ? 132 : 160;
+        const width = moving ? 60 : 66;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+        roundedRect(-length / 2 + 3, -width / 2 + 5, length, width, 15);
+        ctx.fill();
+        ctx.fillStyle = '#18202a';
+        for (const wheelX of [-length * 0.29, length * 0.29]) {
+          roundedRect(wheelX - 12, -width / 2 - 3, 24, 9, 4); ctx.fill();
+          roundedRect(wheelX - 12, width / 2 - 6, 24, 9, 4); ctx.fill();
+        }
+        ctx.fillStyle = color;
+        roundedRect(-length / 2, -width / 2, length, width, 17);
+        ctx.fill();
+        ctx.fillStyle = moving ? '#b9d4e8' : '#a9c2d3';
+        roundedRect(-length * 0.17, -width * 0.36, length * 0.42, width * 0.72, 10);
+        ctx.fill();
+        ctx.fillStyle = moving ? '#d8e7f0' : '#c6d4dc';
+        roundedRect(length * 0.27, -width * 0.3, length * 0.13, width * 0.6, 8);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        roundedRect(length / 2 - 7, -width * 0.31, 5, 11, 2); ctx.fill();
+        roundedRect(length / 2 - 7, width * 0.12, 5, 11, 2); ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        roundedRect(-length / 2 + 2, -width * 0.31, 5, 11, 2); ctx.fill();
+        roundedRect(-length / 2 + 2, width * 0.12, 5, 11, 2); ctx.fill();
+        if (signalSide && blinkOn) {
+          ctx.fillStyle = '#fbbf24';
+          const y = signalSide === 'right' ? width / 2 - 9 : -width / 2 + 2;
+          roundedRect(-length / 2 + 17, y, 13, 7, 3); ctx.fill();
+          roundedRect(length / 2 - 30, y, 13, 7, 3); ctx.fill();
+        }
+        if (moving) {
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, 0, width / 2 + 19);
+        }
+        ctx.restore();
+      }
+
+      function currentPose() {
+        const from = phaseIndex === 0 ? startPose : phases[phaseIndex - 1].pose;
+        const to = phases[phaseIndex].pose;
+        const eased = progress * progress * (3 - 2 * progress);
+        return {
+          x: from.x + (to.x - from.x) * eased,
+          y: from.y + (to.y - from.y) * eased,
+          angle: from.angle + (to.angle - from.angle) * eased
+        };
+      }
+
+      function draw(timestamp) {
+        if (playing && lastFrame) {
+          progress += Math.min(timestamp - lastFrame, 50) / 1550;
+          if (progress >= 1) {
+            progress = 1;
+            if (phaseIndex < phases.length - 1) {
+              phaseIndex++;
+              progress = 0;
+              setPhase(phaseIndex);
+              playing = true;
+            } else {
+              playing = false;
+              status.textContent = 'Parking complete';
+            }
+          }
+        }
+        lastFrame = timestamp;
+        const blinkOn = Math.floor(timestamp / 480) % 2 === 0;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#4b5563';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(0, 0, canvas.width, 52);
+        ctx.fillStyle = '#cbd5e1';
+        for (let x = 24; x < canvas.width; x += 94) ctx.fillRect(x, 25, 52, 3);
+        ctx.fillStyle = '#374151';
+        ctx.fillRect(0, 53, canvas.width, 210);
+        ctx.strokeStyle = 'rgba(226,232,240,0.48)';
+        ctx.setLineDash([18, 14]);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, 82); ctx.lineTo(canvas.width, 82); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, 263, canvas.width, 67);
+        ctx.fillStyle = '#d1d5db';
+        ctx.fillRect(0, 258, canvas.width, 6);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CURB', 835, 251);
+        ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(362, 174, 176, 87);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#dbeafe';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText('PARKING SPACE', 450, 190);
+        drawCar({ x: 280, y: 220, angle: 0 }, '#2563eb', 'Parked vehicle', null, false);
+        drawCar({ x: 620, y: 220, angle: 0 }, '#b45309', 'Parked vehicle', null, false);
+        const signalSide = phaseIndex < 2 ? 'right' : phaseIndex === 2 ? 'left' : null;
+        drawCar(currentPose(), '#cbd5e1', 'SILVER SEDAN', signalSide, blinkOn, true);
+        requestAnimationFrame(draw);
+      }
+
+      phaseButtons.forEach((button, index) => button.addEventListener('click', () => setPhase(index)));
+      document.getElementById('parkingPlayBtn').addEventListener('click', () => {
+        if (phaseIndex === phases.length - 1 && progress >= 1) setPhase(0);
+        playing = true;
+        lastFrame = 0;
+        status.textContent = `Playing step ${phaseIndex + 1}`;
+      });
+      document.getElementById('parkingPauseBtn').addEventListener('click', () => {
+        playing = false;
+        status.textContent = `Paused at step ${phaseIndex + 1}`;
+      });
+      document.getElementById('parkingResetBtn').addEventListener('click', () => setPhase(0));
+      setPhase(0);
+      requestAnimationFrame(draw);
+    }
+
+
     // ==================== BLOWBAGETS CHECKLIST ====================
     const BLOWBAGETS = [
       { key: 'B1', letter: 'B', title: 'Battery', desc: 'Check terminals, clamps, and dash charging indicator.' },
@@ -1331,6 +1537,7 @@
       initQuiz();
     }
     renderQuizHistory();
+    initParkingSimulator();
     renderBlowbagets();
   </script>
 </body>
