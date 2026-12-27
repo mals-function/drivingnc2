@@ -187,6 +187,9 @@
       <button data-tab="video" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
         3. Video Reviewer &amp; BLOWBAGETS
       </button>
+      <button data-tab="simulator" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+        4. Parallel Parking Simulator
+      </button>
     </nav>
   </header>
 
@@ -426,11 +429,7 @@
 
     </section>
 
-    <section id="tab-classroom" class="tab-panel hidden space-y-6" aria-label="Classroom reviewer notes">
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
-        <h2 class="text-lg sm:text-xl font-bold">Classroom Notes &amp; Source Photos</h2>
-        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Clear reviewer notes from your class photos. Tap a topic to expand it, then try the short knowledge check.</p>
-      </div>
+    <section id="tab-simulator" class="tab-panel hidden space-y-6" aria-label="Parallel parking simulator">
       <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -474,6 +473,14 @@
         </div>
         <div id="parkingSuccessBadge" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-center text-lg font-extrabold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" role="status">✓ Parked Successfully!</div>
       </article>
+    </section>
+
+    <section id="tab-classroom" class="tab-panel hidden space-y-6" aria-label="Classroom reviewer notes">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <h2 class="text-lg sm:text-xl font-bold">Classroom Notes &amp; Source Photos</h2>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Clear reviewer notes from your class photos. Tap a topic to expand it, then try the short knowledge check.</p>
+      </div>
+
       <div class="grid md:grid-cols-2 gap-5">
         <figure class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
           <a href="sources/958208979_1687777279759185_3153614606210495682_n.jpg" target="_blank" rel="noopener" class="block"><img src="sources/958208979_1687777279759185_3153614606210495682_n.jpg" alt="Classroom whiteboard listing Driving NC II training details and four core competencies" width="2048" height="1152" loading="lazy" class="w-full h-auto" /></a>
@@ -1417,7 +1424,7 @@
       }
 
       function isSimulatorVisible() {
-        return document.visibilityState === 'visible' && !document.getElementById('tab-classroom').classList.contains('hidden');
+        return document.visibilityState === 'visible' && !document.getElementById('tab-simulator').classList.contains('hidden');
       }
 
       function shouldAnimate() {
@@ -1519,12 +1526,12 @@
       wheel.addEventListener('pointerup', releaseWheel);
       wheel.addEventListener('pointercancel', releaseWheel);
       wheel.addEventListener('lostpointercapture', releaseWheel);
-      const classroomTab = document.getElementById('tab-classroom');
+      const simulatorTab = document.getElementById('tab-simulator');
       const tabObserver = new MutationObserver(() => {
         if (isSimulatorVisible()) requestDraw();
         else if (frameRequest) { cancelAnimationFrame(frameRequest); frameRequest = 0; lastFrame = 0; }
       });
-      tabObserver.observe(classroomTab, { attributes: true, attributeFilter: ['class'] });
+      tabObserver.observe(simulatorTab, { attributes: true, attributeFilter: ['class'] });
       document.addEventListener('visibilitychange', () => {
         if (isSimulatorVisible()) requestDraw();
         else if (frameRequest) { cancelAnimationFrame(frameRequest); frameRequest = 0; lastFrame = 0; }
