@@ -117,6 +117,15 @@
         text-align: center;
       }
 
+      .video-seek.is-active {
+        box-shadow: 0 0 0 3px #3b82f6;
+        background-color: #dbeafe;
+      }
+
+      .dark .video-seek.is-active {
+        background-color: #1e3a8a;
+      }
+
       #tab-video video {
         max-height: 65svh;
       }
@@ -1133,11 +1142,7 @@
         const video = document.getElementById(button.dataset.video);
         document.querySelectorAll('.video-seek[data-video="' + button.dataset.video + '"]').forEach(topicButton => {
           const selected = topicButton === button;
-          topicButton.classList.toggle('border-blue-500', selected);
-          topicButton.classList.toggle('bg-blue-100', selected);
-          topicButton.classList.toggle('dark:bg-blue-900/50', selected);
-          topicButton.classList.toggle('ring-2', selected);
-          topicButton.classList.toggle('ring-blue-500', selected);
+          topicButton.classList.toggle('is-active', selected);
           topicButton.setAttribute('aria-pressed', String(selected));
         });
         const seek = () => {
