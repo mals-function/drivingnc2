@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driving NC II Interactive Reviewer</title>
+  <link rel="icon" href="data:," />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 3D Flip Card Animations for Flashcards */
+    .perspective {
+      perspective: 1200px;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    @media (max-width: 640px) {
+      header.sticky {
+        position: relative;
+      }
+
+      header > div:first-child {
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+        gap: 0.5rem;
+      }
+
+      header > div:first-child > div:first-child {
+        align-items: flex-start;
+      }
+
+      nav[aria-label="Reviewer Modes"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: visible;
+        gap: 0.5rem;
+        padding-bottom: 0.75rem;
+      }
+
+      nav[aria-label="Reviewer Modes"] .tab-btn {
+        display: flex;
+        min-width: 0;
+        min-height: 2.9rem;
+        align-items: center;
+        justify-content: center;
+        padding: 0.6rem 0.45rem;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.25;
+      }
+
+      main {
+        padding-top: 1rem;
+        padding-bottom: 1.5rem;
+      }
+
+      .tab-panel,
+      .tab-panel > *,
+      .tab-panel article,
+      .tab-panel figure {
+        min-width: 0;
+      }
+
+      #quizCard,
+      #quizSummary,
+      #tab-classroom article,
+      #tab-video > article {
+        padding: 1rem;
+      }
+
+      #quizCard > div:last-child {
+        gap: 0.5rem;
+      }
+
+      #quizCard > div:last-child button {
+        min-height: 2.75rem;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+      }
+
+      .video-seek {
+        flex: 1 1 calc(50% - 0.5rem);
+        min-height: 2.75rem;
+        text-align: center;
+      }
+
+      #tab-video video {
+        max-height: 65svh;
+      }
+
+      #tab-classroom img {
+        display: block;
+      }
+
+      #quizCounter,
+      #quizScoreBadge {
+        font-size: 0.7rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      nav[aria-label="Reviewer Modes"] {
+        grid-template-columns: 1fr;
+      }
+
+      #quizCounter,
+      #quizScoreBadge {
+        width: 100%;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 font-sans antialiased">
+
+  <!-- Header & Navigation -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-sm shadow-sm">NC</span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Driving NC II Reviewer</h1>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          Practice Key &bull; 50 Questions &bull; #30 has two parts
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="themeToggle" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5" aria-label="Toggle dark mode">
+          <span id="themeIcon">🌙</span>
+          <span id="themeText">Dark</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <nav class="max-w-5xl mx-auto px-4 sm:px-6 flex gap-2 overflow-x-auto pb-3 no-scrollbar" aria-label="Reviewer Modes">
+      <button data-tab="quiz" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-blue-600 text-white shadow-sm">
+        1. Interactive Quiz
+      </button>
+      <button data-tab="classroom" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+        2. Classroom Notes &amp; Photos
+      </button>
+      <button data-tab="video" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+        3. Video Reviewer &amp; BLOWBAGETS
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: INTERACTIVE QUIZ ==================== -->
+    <section id="tab-quiz" class="tab-panel space-y-5">
+      <p class="text-xs text-slate-500 dark:text-slate-400">Practice answers are preserved from the supplied code. An authoritative answer sheet was not included; confirm disputed answers with your instructor.</p>
+      <!-- Top Stats & Controls -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="flex flex-wrap items-center gap-3 text-sm">
+            <span class="px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-semibold" id="quizCounter">
+              Question 1 of 50
+            </span>
+            <span class="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 font-semibold" id="quizScoreBadge">
+              Score: 0 / 0
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="quizFilterAllBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white transition">
+              All (50)
+            </button>
+            <button id="reshuffleBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition shadow-sm">
+              ↻ Reshuffle &amp; Restart
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="quizProgressBar" class="h-full bg-blue-600 transition-all duration-300 rounded-full" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Active Quiz Card -->
+      <div id="quizCard" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="qCategoryBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              Category
+            </span>
+            <span id="qIdBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+              Item #1
+            </span>
+            <span id="qUpdatedBadge" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
+              Updated Key
+            </span>
+          </div>
+        </div>
+
+        <h2 id="qText" class="text-lg sm:text-xl font-bold leading-snug text-slate-900 dark:text-slate-100">
+          Loading question...
+        </h2>
+
+        <!-- Options -->
+        <div id="qOptions" class="grid grid-cols-1 gap-3"></div>
+
+        <!-- Instant Feedback Box -->
+        <div id="qFeedback" class="hidden rounded-xl p-4 border text-sm leading-relaxed"></div>
+
+        <!-- Navigation -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button id="qPrevBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            ← Previous
+          </button>
+          <button id="qNextBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+            Next Question →
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Completion Summary -->
+      <div id="quizSummary" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm text-center space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-3xl">
+          🎉
+        </div>
+        <div>
+          <h2 class="text-2xl font-extrabold">Quiz Complete!</h2>
+          <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Here is how you scored on this randomized batch.</p>
+        </div>
+        <div class="flex justify-center gap-4">
+          <div class="px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Final Score</p>
+            <p id="summaryScore" class="text-3xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">0 / 50</p>
+          </div>
+          <div class="px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Percentage</p>
+            <p id="summaryPercent" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">0%</p>
+          </div>
+        </div>
+        <button id="summaryRestartBtn" type="button" class="px-6 py-3 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm">
+          ↻ Start New Randomized Batch
+        </button>
+      </div>
+    </section>
+
+    <!-- Flashcards and categorized study guide removed. -->
+
+    <!-- ==================== TAB 3: VIDEO REVIEWER & BLOWBAGETS ==================== -->
+    <section id="tab-video" class="tab-panel hidden space-y-6">
+      <!-- Intro Banner -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <h2 class="text-lg sm:text-xl font-bold">Video Reviewer &amp; BLOWBAGETS Pre-Trip Guide</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Practical walkthrough summaries and clip timestamps from your 1-minute cabin controls video and 5-minute outdoor pre-trip inspection video.
+        </p>
+      </div>
+
+      <!-- Video 1: Cabin Controls -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div class="px-5 py-4 bg-blue-50/70 dark:bg-blue-950/30 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Video 1 &bull; 01:02</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">Cabin Controls Walkthrough (Lights, Signals &amp; Wipers)</h3>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">4 Clips</span>
+        </div>
+        <div class="p-5 pb-0">
+          <video id="cabinVideo" controls playsinline preload="none" class="w-full max-h-[32rem] rounded-xl bg-black" aria-label="Cabin controls demonstration">
+            <source src="sources/AQPzb8hPNDQwnPvGkyxiNFnggMXS6zyIzugs0O6TIFIFDfC2TtTuudvOltTqYtX7QrnzOmFgH5GuX58plfgkFMV_YjRbMFUH9e71Ec5t5w.mp4" type="video/mp4" />
+            Your browser does not support embedded video.
+          </video>
+          <a class="inline-block mt-2 text-sm font-semibold text-blue-600 dark:text-blue-400 underline" href="sources/AQPzb8hPNDQwnPvGkyxiNFnggMXS6zyIzugs0O6TIFIFDfC2TtTuudvOltTqYtX7QrnzOmFgH5GuX58plfgkFMV_YjRbMFUH9e71Ec5t5w.mp4" target="_blank" rel="noopener">Open cabin video (13.3 MB)</a>
+          <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Original training recording. Use the topic buttons below to jump to an approximate timestamp. Written topic summaries accompany the recording; captions are not supplied.</p>
+          <div class="mt-3 flex flex-wrap gap-2" aria-label="Cabin video topics">
+            <button type="button" data-video="cabinVideo" data-seek="0" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 0:00 Lights</button>
+            <button type="button" data-video="cabinVideo" data-seek="14" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 0:14 High beam</button>
+            <button type="button" data-video="cabinVideo" data-seek="22" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 0:22 Turn signals</button>
+            <button type="button" data-video="cabinVideo" data-seek="33" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 0:33 Washer &amp; wipers</button>
+          </div>
+        </div>
+        <div class="p-5 grid gap-4 md:grid-cols-2">
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+            <span class="text-xs font-bold text-blue-600 dark:text-blue-400">00:00 – 00:14 &bull; Left Stalk</span>
+            <h4 class="font-bold text-sm mt-1">Park Light &amp; Low Beam</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Rotate the left multifunction stalk to engage park lights and low beams. Verify the <strong>green indicator</strong> lights up on the instrument cluster.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+            <span class="text-xs font-bold text-blue-600 dark:text-blue-400">00:14 – 00:22 &bull; Left Stalk</span>
+            <h4 class="font-bold text-sm mt-1">High Beam Indicator</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Toggle the left stalk forward/back to switch on high beams. Confirm the <strong>blue high-beam indicator</strong> on the dashboard.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+            <span class="text-xs font-bold text-blue-600 dark:text-blue-400">00:22 – 00:32 &bull; Left Stalk</span>
+            <h4 class="font-bold text-sm mt-1">Right &amp; Left Turn Signals</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Push up/down on the left stalk for right and left turn signals and check the corresponding cluster arrows.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+            <span class="text-xs font-bold text-blue-600 dark:text-blue-400">00:33 – 01:02 &bull; Right Stalk</span>
+            <h4 class="font-bold text-sm mt-1">Windshield Washer &amp; Wipers</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Spray <strong>washer fluid first before wiping</strong> so dust and grit do not smear or scratch the windshield.</p>
+          </div>
+        </div>
+        <div class="mx-5 mb-5 rounded-xl border border-blue-200 dark:border-blue-900 p-4">
+          <p class="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">Watch and answer</p>
+          <p id="cabinQuestion" class="mt-2 text-sm font-semibold"></p><div id="cabinAnswers" class="mt-3 flex flex-wrap gap-2"></div><p id="cabinFeedback" class="hidden mt-2 text-sm font-semibold" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <!-- Video 2: BLOWBAGETS & Pre-Trip Inspection -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div class="px-5 py-4 bg-emerald-50/70 dark:bg-emerald-950/30 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Video 2 &bull; 05:06</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">BLOWBAGETS &amp; Pre-Trip Inspection</h3>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">5 Clips</span>
+        </div>
+        <div class="p-5 pb-0">
+          <video id="pretripVideo" controls playsinline preload="none" class="w-full max-h-[32rem] rounded-xl bg-black" aria-label="Pre-trip vehicle inspection demonstration">
+            <source src="sources/AQMZeX6axxTJTYPEKi2o6iLyIEsB2wH8QmBqajvIbP8V6r6C2wN69Z5PDsMZ1UrfA_b9UnSLGoqtJRdnbnSsgiXokxfBAvMAYQKNr2iT4g.mp4" type="video/mp4" />
+            Your browser does not support embedded video.
+          </video>
+          <a class="inline-block mt-2 text-sm font-semibold text-blue-600 dark:text-blue-400 underline" href="sources/AQMZeX6axxTJTYPEKi2o6iLyIEsB2wH8QmBqajvIbP8V6r6C2wN69Z5PDsMZ1UrfA_b9UnSLGoqtJRdnbnSsgiXokxfBAvMAYQKNr2iT4g.mp4" target="_blank" rel="noopener">Open pre-trip video (51.0 MB)</a>
+          <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Original training recording. Topic times are approximate. Written summaries appear below; captions are not supplied.</p>
+          <div class="mt-3 flex flex-wrap gap-2" aria-label="Pre-trip video topics">
+            <button type="button" data-video="pretripVideo" data-seek="0" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 0:00 Battery &amp; oil</button>
+            <button type="button" data-video="pretripVideo" data-seek="29" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 0:29 Fluid checks</button>
+            <button type="button" data-video="pretripVideo" data-seek="68" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 1:08 Tire pressure</button>
+            <button type="button" data-video="pretripVideo" data-seek="122" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 2:02 Fuel &amp; trunk</button>
+            <button type="button" data-video="pretripVideo" data-seek="205" class="video-seek px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">▶ 3:25 Exterior lights</button>
+          </div>
+        </div>
+        <div class="mx-5 mb-5 rounded-xl border border-emerald-200 dark:border-emerald-900 p-4">
+          <p class="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Watch and answer</p>
+          <p id="pretripQuestion" class="mt-2 text-sm font-semibold"></p><div id="pretripAnswers" class="mt-3 flex flex-wrap gap-2"></div><p id="pretripFeedback" class="hidden mt-2 text-sm font-semibold" aria-live="polite"></p>
+        </div>
+        <div class="p-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">00:00 – 00:29</span>
+            <h4 class="font-bold text-sm mt-1">Battery &amp; Engine Oil</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Inspect battery terminals and engine oil dipstick <strong>before driving (bago gamitin)</strong>.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">00:29 – 01:08</span>
+            <h4 class="font-bold text-sm mt-1">Washer Fluid &amp; Brake Lamp</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Check the wiper/washer reservoir level and verify that the rear red brake lights turn on when pressed.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">01:08 – 02:02</span>
+            <h4 class="font-bold text-sm mt-1">Door-Jamb Tire Pressure</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Locate the <strong>COLD TYRE INFLATION PRESSURE</strong> decal and use the vehicle-specific PSI value shown for the tires and load.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">02:02 – 03:25</span>
+            <h4 class="font-bold text-sm mt-1">Fuel, Leaks &amp; Trunk Gear</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Check hood/fuel releases (<strong>UNLEADED FUEL ONLY</strong>), oil leak vs. water drip caution, plus tools, spare tire &amp; EWD in the trunk.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4 md:col-span-2 lg:col-span-2">
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">03:25 – 05:06</span>
+            <h4 class="font-bold text-sm mt-1">Exterior Lights &amp; Turn Signals</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Walk around the vehicle to verify <strong>park lights (including rear plate light)</strong>, low/high beams, and front/rear turn signals.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive BLOWBAGETS Pre-Trip Checklist -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold">Interactive BLOWBAGETS Pre-Trip Checklist</h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Tap each item to mark it checked before starting your trip.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="blowbagetsPct" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">0% Complete (0 / 10)</span>
+            <button id="resetBlowbagetsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              Reset
+            </button>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="blowbagetsBar" class="h-full bg-emerald-500 transition-all duration-300 rounded-full" style="width: 0%"></div>
+        </div>
+        <div id="blowbagetsGrid" class="grid gap-3 sm:grid-cols-2"></div>
+      </div>
+
+
+    </section>
+
+    <section id="tab-classroom" class="tab-panel hidden space-y-6" aria-label="Classroom reviewer notes">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <h2 class="text-lg sm:text-xl font-bold">Classroom Notes &amp; Source Photos</h2>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Clear reviewer notes from your class photos. Tap a topic to expand it, then try the short knowledge check.</p>
+      </div>
+      <div class="grid md:grid-cols-2 gap-5">
+        <figure class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+          <a href="sources/958208979_1687777279759185_3153614606210495682_n.jpg" target="_blank" rel="noopener" class="block"><img src="sources/958208979_1687777279759185_3153614606210495682_n.jpg" alt="Classroom whiteboard listing Driving NC II training details and four core competencies" width="2048" height="1152" loading="lazy" class="w-full h-auto" /></a>
+          <figcaption class="p-5"><h3 class="font-bold">Qualification &amp; core competencies</h3><p class="text-sm mt-2 text-slate-600 dark:text-slate-300">Infinity Technical Vocational School Inc. • Driving NC II • 118 hours, as written on the board.</p><a href="sources/958208979_1687777279759185_3153614606210495682_n.jpg" target="_blank" rel="noopener" class="inline-block mt-3 text-sm text-blue-600 dark:text-blue-400 underline">View full-size training photo</a></figcaption>
+        </figure>
+        <figure class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+          <a href="sources/958280077_1152711224436651_947801665038463466_n.jpg" target="_blank" rel="noopener" class="block"><img src="sources/958280077_1152711224436651_947801665038463466_n.jpg" alt="Classroom whiteboard showing assessment stages, parking interview prompts, BLOWBAGETS and assessment outcomes" width="2048" height="1152" loading="lazy" class="w-full h-auto" /></a>
+          <figcaption class="p-5"><h3 class="font-bold">Assessment &amp; interview reminders</h3><p class="text-sm mt-2 text-slate-600 dark:text-slate-300">Written exam, practical parking, interview, pre-trip checks and assessment feedback.</p><a href="sources/958280077_1152711224436651_947801665038463466_n.jpg" target="_blank" rel="noopener" class="inline-block mt-3 text-sm text-blue-600 dark:text-blue-400 underline">View full-size assessment photo</a></figcaption>
+        </figure>
+      </div>
+      <div class="space-y-3">
+        <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <details open class="group"><summary class="cursor-pointer list-none font-bold text-base">Four core competencies <span class="float-right text-slate-400 group-open:rotate-180 transition">⌄</span></summary>
+          <ol class="list-decimal pl-5 mt-3 space-y-2 text-sm"><li>Carry out minor vehicle maintenance and servicing.</li><li>Drive a light vehicle.</li><li>Obey and observe traffic rules and regulations.</li><li>Implement and coordinate accident emergency procedures.</li></ol>
+          <p class="mt-4 text-sm text-slate-600 dark:text-slate-300">Practice prompt: name one task for each competency.</p></details>
+        </article>
+        <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <details class="group"><summary class="cursor-pointer list-none font-bold text-base">Assessment flow on the board <span class="float-right text-slate-400 group-open:rotate-180 transition">⌄</span></summary>
+          <ol class="list-decimal pl-5 mt-3 space-y-2 text-sm"><li>Written exam: 50 multiple-choice items; the board notes 38 as passing.</li><li>Actual driving: reverse, parallel and nose-in parking.</li><li>Interview: parking restrictions and road priority.</li><li>Feedback: Competent or Not Yet Competent.</li></ol>
+          <p class="mt-4 text-xs text-slate-500 dark:text-slate-400">These are classroom notes, not verified current policy. Confirm requirements with your assessor.</p></details>
+        </article>
+        <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <details class="group"><summary class="cursor-pointer list-none font-bold text-base">Interview practice: “Saan bawal mag-park?” <span class="float-right text-slate-400 group-open:rotate-180 transition">⌄</span></summary>
+          <ul class="list-disc pl-5 mt-3 space-y-1.5 text-sm">
+            <li>No-parking areas</li>
+            <li>Bridges</li>
+            <li>Pedestrian lanes</li>
+            <li>Intersections</li>
+            <li>Fire hydrants</li>
+            <li>School frontage</li>
+            <li>Blocked driveways</li>
+            <li>Uphill and downhill parking</li>
+          </ul>
+          <p class="mt-3 text-sm text-slate-600 dark:text-slate-300">Practice explaining each situation and the signs or conditions to check.</p></details>
+        </article>
+        <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <details class="group"><summary class="cursor-pointer list-none font-bold text-base">Pre-trip &amp; road priority prompts <span class="float-right text-slate-400 group-open:rotate-180 transition">⌄</span></summary>
+          <p class="mt-3 text-sm">The board lists battery, lights, oil, water, brakes, air, gas, engine, tools/tire and self under BLOWBAGETS. EWD is expanded as Early Warning Device.</p>
+          <p class="mt-3 text-sm">Road-priority interview examples on the board: ambulance, fire truck and police mobile.</p>
+          <p class="mt-3 text-sm text-slate-600 dark:text-slate-300">Watch the video reviewer and practice the ten pre-trip checks.</p></details>
+        </article>
+      </div>
+      <article class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-2xl p-5">
+        <h3 class="font-bold">Quick check</h3><p id="classroomQuestion" class="mt-2 text-sm font-medium"></p>
+        <div id="classroomAnswers" class="mt-3 grid sm:grid-cols-2 gap-2"></div>
+        <p id="classroomFeedback" class="hidden mt-3 text-sm font-semibold" aria-live="polite"></p>
+        <button id="classroomNext" type="button" class="mt-3 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Next question</button>
+      </article>
+    </section>
+  </main>
+
+  <footer class="max-w-5xl mx-auto px-4 sm:px-6 pb-8 text-center text-xs text-slate-400 dark:text-slate-500">
+    Driving NC II Institutional Assessment &bull; Interactive Study App
+  </footer>
+
+  <script>
+    /**
+     * 50 numbered Driving NC II questions using the supplied practice answer key.
+     * Question 30 contains two separately answered parts.
+     */
+    const QUESTIONS = [
+      {
+        id: '1',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'Which of the following powertrain component parts disengages and engages the power of the engine to the driveline?',
+        options: { A: 'Steering', B: 'Transmission', C: 'Brakes', D: 'Clutch' },
+        answer: 'D',
+        updated: true,
+        note: 'Provided practice key: D (Clutch).'
+      },
+      {
+        id: '2',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'When battery signal in the dashboard lights-on during driving, it indicates',
+        options: { A: 'Low fluid level', B: 'Defective charging system', C: 'Low oil level', D: 'Defective headlight' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '3',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'When oil indicator lamp lights-on, it means-',
+        options: { A: 'Low oil pressure', B: 'Low oil viscosity', C: 'Replace motor oil', D: 'Low oil level' },
+        answer: 'A',
+        updated: false
+      },
+      {
+        id: '4',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'When brake indicator lamp lights-on, it indicates-',
+        options: { A: 'Defective brake system', B: 'Low fluid level', C: 'Low fluid pressure', D: 'Leak brake' },
+        answer: 'B',
+        updated: true,
+        note: 'Provided practice key: B (Low fluid level).'
+      },
+      {
+        id: '5',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'When the pointer of temperature gauge reached 3/4 mark, means the engine component indicates',
+        options: { A: 'Temperature is normal', B: 'Overheating', C: 'Low coolant level', D: 'No water on reservoir' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '6',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'Which of the following pedal should be stepped on before shifting on manual transmission?',
+        options: { A: 'Accelerator pedal', B: 'Brake pedal', C: 'Clutch pedal', D: 'Hand brake' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '7',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'To achieve smooth shift and prevent engine stalling, depress smoothly the',
+        options: { A: 'Clutch pedal and release it quickly', B: 'Accelerator pedal (and quickly)', C: 'Brake pedal & release clutch pedal', D: 'Release clutch pedal & gently depressed gas pedal' },
+        answer: 'A',
+        updated: true,
+        note: 'Provided practice key: A (Clutch pedal and release it quickly).'
+      },
+      {
+        id: '8',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'Which of the following is the best driving practice when starting an engine of a vehicle equipped with automatic transmission?',
+        options: { A: 'Depressed the brake pedal', B: 'Transmission is in 1st gear clutch pedal depressed', C: 'Transmission in neutral clutch pedal depressed', D: 'Gas pedal depressed so with brake pedal' },
+        answer: 'A',
+        updated: false
+      },
+      {
+        id: '9',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'Which of the following is the start moving shifting position?',
+        options: { A: '4th gear', B: '5th gear', C: '1st gear', D: '2nd gear' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '10',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'If the engine begins lugging, you must shift to a -',
+        options: { A: 'Higher gear', B: 'Lower gear', C: 'Medium gear', D: 'Neutral gear' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '11',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'Which of the following is the proper acceleration technique?',
+        options: { A: 'Quickly accelerate so that you may have a good start', B: 'Gradually depressing gas pedal to slow down movement', C: 'Accelerate smoothly to posted speed limit', D: 'Gradually depressed gas pedal & clutch pedal' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '12',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'Which of the following is the correct driving practice when you are required to brake or come to stop?',
+        options: { A: 'Depressed clutch quickly', B: 'Depressed brake quickly', C: 'Avoid depressing the clutch too soon', D: 'Avoid depressing brake pedal too soon' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '13',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'Which of the following is the best driving practice during emergency stopping?',
+        options: { A: 'Shut off ignition switch while vehicle is moving', B: 'Pull hand brake', C: 'Never shut off engine while vehicle is moving', D: 'Depressed clutch pedal & shift it to neutral' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '14',
+        category: 'Road Signs, Markings & Traffic Lights',
+        question: 'Flashing red light indicates passing vehicle to',
+        options: { A: 'Go with caution', B: 'Give way to the vehicle at your back', C: 'Emergency', D: 'Ready to move' },
+        answer: 'A',
+        updated: false
+      },
+      {
+        id: '15',
+        category: 'Road Signs, Markings & Traffic Lights',
+        question: 'What is the meaning of flashing yellow light in the traffic lights?',
+        options: { A: 'Full stop and wait for green light', B: 'Caution', C: 'Give way sign', D: 'Go ahead' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '16',
+        category: 'Road Safety & Emergency Situations',
+        question: 'What should you do when someone is tail gating you?',
+        options: { A: 'Speed up your vehicle', B: 'Stop the vehicle and wait for the other driver', C: 'Slow down and let the vehicle to pass', D: 'Switch on your hazard lights' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '17',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'What part of the vehicle should you frequently check?',
+        options: { A: 'All fluid level', B: 'Brakes pad', C: 'Alignment', D: 'Tire pressure' },
+        answer: 'A',
+        updated: false
+      },
+      {
+        id: '18',
+        category: 'Road Safety & Emergency Situations',
+        question: 'Why is seat belt necessary?',
+        options: { A: 'To support the driver when driving', B: 'To protect driver from back injuries', C: 'For display', D: 'To reduce injuries and fatalities in motor vehicle collision' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '19',
+        category: 'Road Safety & Emergency Situations',
+        question: 'Which of the following is NOT a common cause of fatigue while driving?',
+        options: { A: 'Lack of rest', B: 'Boredom', C: 'Driving for short distance', D: 'Vigorous physical activities' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '20',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'Which of the following produces carbon monoxide?',
+        options: { A: 'Aircon leak', B: 'Exhaust gas', C: 'Perfume', D: 'Smoking' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '21',
+        category: 'Road Safety & Emergency Situations',
+        question: 'Which of the following tips helps avoid fatigue in driving?',
+        options: { A: 'Keep your vehicle comfortably cool and well ventilated', B: 'Use sunglasses on bright days', C: 'Start your trip in a well rested condition', D: 'All of the above' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '22',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'Which of the following driving habits helps reduce fuel consumption?',
+        options: { A: 'Avoid sudden speed change', B: 'When driving down the hill step down acceleration pedal', C: 'Drives over 90 km/h', D: 'Role the engine while its cold' },
+        answer: 'A',
+        updated: true,
+        note: 'Provided practice key: A (Avoid sudden speed change).'
+      },
+      {
+        id: '23',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'Which of the following vehicle parts controls speed until it stops?',
+        options: { A: 'Steering', B: 'Clutch', C: 'Transmission', D: 'Brakes' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '24',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'Which of the following vehicle components guides vehicle direction?',
+        options: { A: 'Steering', B: 'Clutch', C: 'Transmission', D: 'Brakes' },
+        answer: 'A',
+        updated: false
+      },
+      {
+        id: '25',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'Which of the following government agencies approve granting of commemorative plate?',
+        options: { A: 'LTO office', B: 'Office of the President', C: 'Metro Manila Development Authority', D: 'PNP - TMC' },
+        answer: 'A',
+        updated: false
+      },
+      {
+        id: '26',
+        category: 'Road Signs, Markings & Traffic Lights',
+        question: 'What is the meaning of a broken line road marker?',
+        options: { A: 'Avoid overtaking', B: 'Overtaking is allowed when no vehicle on the other lane', C: 'Vehicle must stop when someone is crossing', D: 'Limit your speed to 60 kph' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '27',
+        category: 'Road Safety & Emergency Situations',
+        question: 'In a multi-lane highway, which lane is for slow moving vehicles?',
+        options: { A: 'Far left', B: 'Far right', C: 'Middle lane', D: 'Shoulder' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '28',
+        category: 'Road Safety & Emergency Situations',
+        question: 'Which statement is INCORRECT when driving along a curve?',
+        options: { A: 'Before entering a curve, slow down, stay in your lane', B: 'Accelerate fully after entering to pass the road immediately', C: 'Do not pass or cut corners on curve', D: 'Curves are dangerous at all times' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '29',
+        category: 'Shifting, Pedals & Driving Techniques',
+        question: 'What precaution should you observe when driving down the hill?',
+        options: { A: 'Step on the brake to slow down the vehicle', B: 'Step on the clutch', C: 'Shift to lower gear', D: 'Shift the transmission to neutral' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '30',
+        category: 'Road Safety & Emergency Situations',
+        parts: [
+          { label: '30a', question: 'When approaching the crest of the hill, what must a professional driver do?', options: { A: 'Stay on the left side of the road', B: 'Do not pass near the top of the hill', C: 'Accelerate to move fast', D: 'Activate your horn twice' }, answer: 'B' },
+          { label: '30b', question: 'Which statement is CORRECT for pedestrian safety?', options: { A: 'Stop or slow down in the pedestrian lane', B: 'Accelerate speed to pass the pedestrian lane immediately', C: "Don't mind pedestrians on the road", D: 'Use your horn to stop them' }, answer: 'A' }
+        ],
+        updated: false
+      },
+      {
+        id: '31',
+        category: 'Road Safety & Emergency Situations',
+        question: 'When driving behind a school bus that is loading or unloading students, you should -',
+        options: { A: 'Stay near the bus', B: 'Stay at the right side of the bus', C: 'Stay far enough back from the bus', D: 'Stay at the left side of the bus' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '32',
+        category: 'Road Safety & Emergency Situations',
+        question: 'What will you do when an emergency vehicle behind is approaching you?',
+        options: { A: 'Follow the vehicle', B: 'Stop immediately at the middle', C: 'Speed up your vehicle', D: 'Give way to clear the road' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '33',
+        category: 'Vehicle Components, Controls & Dashboard Indicators',
+        question: 'What safety measures should you observe when you see brake light come-on in the dashboard?',
+        options: { A: 'Drive back your vehicle in your house', B: 'Go to the nearby gas station and refill the brake fluid', C: 'Immediately stop and park your vehicle', D: "Don't mind the signal" },
+        answer: 'B',
+        updated: true,
+        note: 'Provided practice key: B (Go to the nearby gas station and refill the brake fluid).'
+      },
+      {
+        id: '34',
+        category: 'Road Safety & Emergency Situations',
+        question: 'What will you do if a tire of your car burst while at cruising speed?',
+        options: { A: 'Maintain your speed', B: 'Slow down your vehicle', C: 'Depressed the brake pedal immediately', D: 'Pull over immediately' },
+        answer: 'C',
+        updated: true,
+        note: 'Provided practice key: C (Depressed the brake pedal immediately).'
+      },
+      {
+        id: '35',
+        category: 'Road Safety & Emergency Situations',
+        question: 'What will you do on wet roads if your vehicle tires cause hydroplane?',
+        options: { A: 'Slow down', B: 'Depress fully the accelerator pedal', C: 'Step on clutch', D: 'Shift to neutral' },
+        answer: 'A',
+        updated: false
+      },
+      {
+        id: '36',
+        category: 'Road Safety & Emergency Situations',
+        question: 'What vehicle signal should you turn on when driving in an emergency situation?',
+        options: { A: 'Headlight', B: 'Hazards light', C: 'Tail light', D: 'Signal light' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '37',
+        category: 'Road Signs, Markings & Traffic Lights',
+        question: 'What is the meaning of a road sign with one solid yellow line and a broken line marked on the road?',
+        options: { A: 'Overtaking is allowed if the solid line is on your side', B: 'Do not overtake if the solid line is on your side', C: 'Slow down if the solid line is on your side', D: 'Limit speed up to 60 km/h if the solid line is on your side' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '38',
+        category: 'Road Signs, Markings & Traffic Lights',
+        question: 'What is the meaning of red light in the traffic lights?',
+        options: { A: 'Expect someone will cross the line', B: 'Go ahead', C: 'Caution when passing', D: 'Vehicle must stop' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '39',
+        category: 'Road Signs, Markings & Traffic Lights',
+        question: 'What is the meaning of yellow light in the traffic lights?',
+        options: { A: 'Slow down and stop', B: 'Increase acceleration', C: 'Caution vehicle at the other side will begin to move', D: 'Give way to the vehicle at your side' },
+        answer: 'C',
+        updated: true,
+        note: 'Provided practice key: C (Caution vehicle at the other side will begin to move).'
+      },
+      {
+        id: '40',
+        category: 'Road Signs, Markings & Traffic Lights',
+        question: 'Green light in the traffic light indicates -',
+        options: { A: 'Ready to stop', B: 'Vehicle on the other side must stop', C: 'You can turn left', D: 'Go' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '41',
+        category: 'LTO Licensing, Plates & Registration',
+        question: "Which of the following driver's license requires salaries or wages while driving?",
+        options: { A: 'Non-professional driver', B: 'Student driver', C: 'Professional driver', D: 'International license' },
+        answer: 'A',
+        updated: true,
+        note: 'Provided practice key: A (Non-professional driver).'
+      },
+      {
+        id: '42',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'Which of the following is the requirement for an applicant who wants to be issued a student permit?',
+        options: { A: 'The applicant must be (16) sixteen years old and above', B: 'Mentally & physically fit', C: 'He/she must pass the road test', D: 'None of the above' },
+        answer: 'A',
+        updated: false
+      },
+      {
+        id: '43',
+        category: 'LTO Licensing, Plates & Registration',
+        question: "What is the requirement in issuing a non-professional driver's license?",
+        options: { A: 'The applicant must be (18) eighteen years old & above', B: 'He/she must pass the written examination', C: "He/she must have student driver's permit issued at least 6 months ago", D: 'All of the above' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '44',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'How long is the validity of a student permit?',
+        options: { A: '2 months', B: '3 months', C: '6 months', D: '12 months' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '45',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'Which of the following is the age requirement for an applicant of a professional driver license?',
+        options: { A: '16 years old', B: '17 years old', C: '18 years old', D: '21 years old' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '46',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'Which of the following is the registration month for cars with plate numbers ending in 5?',
+        options: { A: 'January', B: 'May', C: 'August', D: 'October' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '47',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'What is the registration month for cars with plate numbers ending in 8?',
+        options: { A: 'February', B: 'May', C: 'August', D: 'October' },
+        answer: 'C',
+        updated: false
+      },
+      {
+        id: '48',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'Which of the following motor vehicle plates is best described as white background and green marked?',
+        options: { A: 'Government plate', B: 'Private', C: 'For hire', D: 'Diplomat' },
+        answer: 'B',
+        updated: false
+      },
+      {
+        id: '49',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'What is the motor vehicle plate color scheme for diplomatic vehicles?',
+        options: { A: 'White background with red marked', B: 'Green background with white marked', C: 'White background with green marked', D: 'Blue background with white marked' },
+        answer: 'D',
+        updated: false
+      },
+      {
+        id: '50',
+        category: 'LTO Licensing, Plates & Registration',
+        question: 'Which of the following government agencies approve granting of commemorative plate?',
+        options: { A: 'LTO office', B: 'Office of the President', C: 'Metro Manila Development Authority', D: 'PNP - TMC' },
+        answer: 'A',
+        updated: false
+      }
+    ];
+
+    // ==================== THEME TOGGLE ====================
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeText = document.getElementById('themeText');
+
+    function updateThemeUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+      themeText.textContent = isDark ? 'Light' : 'Dark';
+    }
+
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.classList.add('dark');
+    }
+    updateThemeUI();
+
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      updateThemeUI();
+    });
+
+    // ==================== TAB SWITCHING ====================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => {
+          const active = b.dataset.tab === target;
+          b.className = active
+            ? 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-blue-600 text-white shadow-sm'
+            : 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        });
+        if (target !== 'video') document.querySelectorAll('video').forEach(video => video.pause());
+        tabPanels.forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    // ==================== TAB 1: INTERACTIVE QUIZ ====================
+    let quizOrder = [];
+    let quizIndex = 0;
+    let userAnswers = {}; // key: question id -> selected letter
+
+    const quizCounter = document.getElementById('quizCounter');
+    const quizScoreBadge = document.getElementById('quizScoreBadge');
+    const quizProgressBar = document.getElementById('quizProgressBar');
+    const quizCard = document.getElementById('quizCard');
+    const quizSummary = document.getElementById('quizSummary');
+    const qCategoryBadge = document.getElementById('qCategoryBadge');
+    const qIdBadge = document.getElementById('qIdBadge');
+    const qUpdatedBadge = document.getElementById('qUpdatedBadge');
+    const qText = document.getElementById('qText');
+    const qOptions = document.getElementById('qOptions');
+    const qFeedback = document.getElementById('qFeedback');
+    const qPrevBtn = document.getElementById('qPrevBtn');
+    const qNextBtn = document.getElementById('qNextBtn');
+    const quizFilterAllBtn = document.getElementById('quizFilterAllBtn');
+
+    function initQuiz() {
+      quizOrder = [...QUESTIONS].sort(() => Math.random() - 0.5);
+      quizIndex = 0;
+      userAnswers = {};
+      quizCard.classList.remove('hidden');
+      quizSummary.classList.add('hidden');
+      renderQuizQuestion();
+    }
+
+    quizFilterAllBtn.addEventListener('click', () => {
+      quizFilterAllBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white transition';
+      initQuiz();
+    });
+
+    function getQuizScore() {
+      const answered = quizOrder.filter(q => Array.isArray(userAnswers[q.id]) && userAnswers[q.id].every(Boolean));
+      return { answered: answered.length, correct: answered.filter(q => (q.parts || [q]).every((part, i) => userAnswers[q.id][i] === part.answer)).length };
+    }
+
+    function renderQuizQuestion() {
+      const q = quizOrder[quizIndex];
+      const selected = userAnswers[q.id] || [];
+      const parts = q.parts || [q];
+      const score = getQuizScore();
+      quizCounter.textContent = `Question ${quizIndex + 1} of ${quizOrder.length}`;
+      quizScoreBadge.textContent = `Score: ${score.correct} / ${score.answered}`;
+      quizProgressBar.style.width = `${(score.answered / quizOrder.length) * 100}%`;
+      qCategoryBadge.textContent = q.category;
+      qIdBadge.textContent = `Item #${q.id}`;
+      qUpdatedBadge.classList.toggle('hidden', !q.updated);
+      qText.textContent = q.parts ? 'Question 30 has two parts. Answer both before moving on.' : q.question;
+      qOptions.replaceChildren();
+      parts.forEach((part, partIndex) => {
+        const group = document.createElement('fieldset');
+        group.className = 'grid grid-cols-1 gap-2';
+        if (q.parts) {
+          const legend = document.createElement('legend');
+          legend.className = 'text-sm font-bold mb-2';
+          legend.textContent = part.label + '. ' + part.question;
+          group.appendChild(legend);
+        }
+        Object.entries(part.options).forEach(([letter, text]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const choice = selected[partIndex];
+          const color = choice
+            ? letter === part.answer ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30' : choice === letter ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30' : 'border-slate-200 dark:border-slate-700'
+            : 'border-slate-200 dark:border-slate-700 hover:border-blue-400';
+          btn.className = `w-full text-left rounded-xl border-2 p-3 text-sm transition ${color}`;
+          btn.textContent = `${letter}. ${text}`;
+          btn.disabled = Boolean(choice);
+          btn.addEventListener('click', () => {
+            const answers = [...selected];
+            answers[partIndex] = letter;
+            userAnswers[q.id] = answers;
+            renderQuizQuestion();
+          });
+          group.appendChild(btn);
+        });
+        qOptions.appendChild(group);
+      });
+
+      const allAnswered = selected.length === parts.length && selected.every(Boolean);
+      if (allAnswered) {
+        const isCorrect = parts.every((part, i) => selected[i] === part.answer);
+        qFeedback.classList.remove('hidden');
+        qFeedback.className = isCorrect
+          ? 'rounded-xl p-4 border text-sm leading-relaxed bg-emerald-50 dark:bg-emerald-900/25 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+          : 'rounded-xl p-4 border text-sm leading-relaxed bg-rose-50 dark:bg-rose-900/25 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200';
+
+        const answerLines = parts.map((part, i) => `<p class="mt-1">Practice key ${part.label || q.id}: <strong>${part.answer} — ${part.options[part.answer]}</strong></p>`).join('');
+        qFeedback.innerHTML = `
+          <p class="font-bold">${isCorrect ? '✓ Correct!' : '✗ Incorrect'}</p>
+          ${answerLines}
+          ${q.note ? `<p class="mt-1 text-xs opacity-90">${q.note}</p>` : ''}
+        `;
+      } else {
+        qFeedback.classList.add('hidden');
+      }
+
+      qPrevBtn.disabled = quizIndex === 0;
+      qNextBtn.textContent = quizIndex === quizOrder.length - 1 ? 'Finish & View Score →' : 'Next Question →';
+    }
+
+    qPrevBtn.addEventListener('click', () => {
+      if (quizIndex > 0) {
+        quizIndex--;
+        renderQuizQuestion();
+      }
+    });
+
+    qNextBtn.addEventListener('click', () => {
+      if (quizIndex < quizOrder.length - 1) {
+        quizIndex++;
+        renderQuizQuestion();
+      } else {
+        const { correct } = getQuizScore();
+        const total = quizOrder.length;
+        const pct = Math.round((correct / total) * 100);
+        document.getElementById('summaryScore').textContent = `${correct} / ${total}`;
+        document.getElementById('summaryPercent').textContent = `${pct}%`;
+        quizCard.classList.add('hidden');
+        quizSummary.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('reshuffleBtn').addEventListener('click', initQuiz);
+    document.getElementById('summaryRestartBtn').addEventListener('click', initQuiz);
+
+
+    // ==================== BLOWBAGETS CHECKLIST ====================
+    const BLOWBAGETS = [
+      { key: 'B1', letter: 'B', title: 'Battery', desc: 'Check terminals, clamps, and dash charging indicator.' },
+      { key: 'L', letter: 'L', title: 'Lights', desc: 'Park lights (with rear plate light), low/high beams, turn signals, brake lamps.' },
+      { key: 'O', letter: 'O', title: 'Oil', desc: 'Pull dipstick before driving (bago gamitin) and check for active leaks.' },
+      { key: 'W', letter: 'W', title: 'Water', desc: 'Coolant reservoir & windshield washer fluid levels.' },
+      { key: 'B2', letter: 'B', title: 'Brakes', desc: 'Brake fluid reservoir level, pedal feel, and rear brake light check.' },
+      { key: 'A', letter: 'A', title: 'Air', desc: 'Match cold tire inflation pressure to door-jamb decal (use the vehicle-specific PSI value).' },
+      { key: 'G', letter: 'G', title: 'Gas', desc: 'Verify fuel level and correct fuel type (UNLEADED FUEL ONLY).' },
+      { key: 'E', letter: 'E', title: 'Engine', desc: 'Listen for abnormal sounds; watch for oil leaks vs. normal water drips.' },
+      { key: 'T', letter: 'T', title: 'Tires', desc: 'Inspect tread, sidewalls, plus spare tire, tools & EWD in trunk.' },
+      { key: 'S', letter: 'S', title: 'Self', desc: 'Driver is well-rested, sober, alert, and wearing seat belt.' }
+    ];
+    const blowbagetsChecked = new Set();
+    const blowbagetsGrid = document.getElementById('blowbagetsGrid');
+    const blowbagetsPct = document.getElementById('blowbagetsPct');
+    const blowbagetsBar = document.getElementById('blowbagetsBar');
+
+    function renderBlowbagets() {
+      const done = blowbagetsChecked.size;
+      const pct = Math.round((done / BLOWBAGETS.length) * 100);
+      blowbagetsPct.textContent = `${pct}% Complete (${done} / ${BLOWBAGETS.length})`;
+      blowbagetsBar.style.width = `${pct}%`;
+
+      blowbagetsGrid.innerHTML = '';
+      BLOWBAGETS.forEach(item => {
+        const checked = blowbagetsChecked.has(item.key);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-3.5 rounded-xl border-2 transition flex items-start gap-3 ${
+          checked
+            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+            : 'border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 hover:border-blue-400'
+        }`;
+        btn.innerHTML = `
+          <span class="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-extrabold ${
+            checked ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 border border-slate-200 dark:border-slate-600'
+          }">${checked ? '✓' : item.letter}</span>
+          <div>
+            <p class="font-bold text-sm text-slate-900 dark:text-slate-100">${item.title}</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${item.desc}</p>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          if (blowbagetsChecked.has(item.key)) {
+            blowbagetsChecked.delete(item.key);
+          } else {
+            blowbagetsChecked.add(item.key);
+          }
+          renderBlowbagets();
+        });
+        blowbagetsGrid.appendChild(btn);
+      });
+    }
+
+    document.getElementById('resetBlowbagetsBtn').addEventListener('click', () => {
+      blowbagetsChecked.clear();
+      renderBlowbagets();
+    });
+
+    // Video topic navigation and playback coordination.
+    document.querySelectorAll('.video-seek').forEach(button => {
+      button.addEventListener('click', () => {
+        const video = document.getElementById(button.dataset.video);
+        const seek = () => {
+          video.currentTime = Math.min(Number(button.dataset.seek), video.duration || Infinity);
+          video.focus();
+          video.play().catch(() => {});
+        };
+        if (video.readyState >= 1) seek();
+        else {
+          video.addEventListener('loadedmetadata', seek, { once: true });
+          video.load();
+        }
+      });
+    });
+    document.querySelectorAll('video').forEach(video => {
+      video.addEventListener('play', () => {
+        document.querySelectorAll('video').forEach(other => { if (other !== video) other.pause(); });
+      });
+    });
+    const cabinChecks = [
+      { at: 0, prompt: 'Before driving, which lights should you check with the left stalk?', choices: ['Park lights and low beams', 'Hazard lights only', 'Cabin dome light'], answer: 0 },
+      { at: 14, prompt: 'What dashboard indicator should appear with high beams?', choices: ['Blue indicator', 'Green oil light', 'Red battery light'], answer: 0 },
+      { at: 22, prompt: 'On the demonstrated stalk, what signals a turn?', choices: ['Move the stalk up or down', 'Press the horn', 'Pull the handbrake'], answer: 0 },
+      { at: 33, prompt: 'What should you do before wiping a dusty windshield?', choices: ['Use washer fluid', 'Switch to high beam', 'Check the fuel gauge'], answer: 0 }
+    ];
+    const pretripChecks = [
+      { at: 0, prompt: 'When should the battery and engine oil be checked?', choices: ['Before driving', 'Only after a long trip', 'Only when a warning light appears'], answer: 0 },
+      { at: 29, prompt: 'How can you verify the rear brake lamps?', choices: ['Press the brake and check that they light', 'Switch on the cabin light', 'Open the fuel door'], answer: 0 },
+      { at: 68, prompt: 'Where should you find the correct tire pressure?', choices: ['Vehicle tire-pressure decal', 'A universal value for all cars', 'The fuel gauge'], answer: 0 },
+      { at: 122, prompt: 'Which emergency item should be in the vehicle?', choices: ['Early Warning Device (EWD)', 'Extra license plate', 'Headlight bulb box'], answer: 0 },
+      { at: 205, prompt: 'What should be checked on the walk-around?', choices: ['Exterior lights and turn signals', 'Radio presets', 'Seat fabric'], answer: 0 }
+    ];
+    function setupVideoCheck(questions, prefix, videoId) {
+      let index = 0;
+      const render = () => {
+        const item = questions[index];
+        document.getElementById(prefix + 'Question').textContent = item.prompt;
+        const answers = document.getElementById(prefix + 'Answers');
+        const feedback = document.getElementById(prefix + 'Feedback');
+        feedback.classList.add('hidden');
+        answers.replaceChildren();
+        item.choices.forEach((choice, choiceIndex) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-left hover:border-blue-500';
+          button.textContent = choice;
+          button.addEventListener('click', () => {
+            feedback.textContent = choiceIndex === item.answer ? 'Correct. Nice observation.' : 'Try again: review this topic in the video or summary.';
+            feedback.className = choiceIndex === item.answer ? 'mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300';
+            if (choiceIndex !== item.answer) return;
+            answers.querySelectorAll('button').forEach(answerButton => { answerButton.disabled = true; });
+            index = (index + 1) % questions.length;
+          });
+          answers.appendChild(button);
+        });
+        const active = document.querySelectorAll('.video-seek[data-video="' + videoId + '"]');
+        active.forEach(button => button.classList.toggle('ring-2', Number(button.dataset.seek) === item.at));
+        active.forEach(button => button.classList.toggle('ring-blue-500', Number(button.dataset.seek) === item.at));
+      };
+      render();
+    }
+    setupVideoCheck(cabinChecks, 'cabin', 'cabinVideo');
+    setupVideoCheck(pretripChecks, 'pretrip', 'pretripVideo');
+    const classroomChecks = [
+      { prompt: 'Which competency covers routine vehicle checks and servicing?', choices: ['Carry out minor vehicle maintenance and servicing', 'Vehicle registration', 'Parking only'], answer: 0 },
+      { prompt: 'Name one driving task shown in the classroom assessment notes.', choices: ['Reverse parking', 'Changing radio stations', 'Opening the glove box'], answer: 0 },
+      { prompt: 'What should you do with the assessment figures on the board?', choices: ['Confirm current requirements with the assessor', 'Treat every number as a current rule', 'Use the board instead of the assessor'], answer: 0 },
+      { prompt: 'What does EWD stand for in the pre-trip notes?', choices: ['Early Warning Device', 'Engine Water Display', 'Emergency Wheel Direction'], answer: 0 }
+    ];
+    let classroomIndex = 0;
+    let classroomAnswered = false;
+    function renderClassroomCheck() {
+      const item = classroomChecks[classroomIndex];
+      classroomAnswered = false;
+      document.getElementById('classroomQuestion').textContent = item.prompt;
+      const answers = document.getElementById('classroomAnswers');
+      const feedback = document.getElementById('classroomFeedback');
+      feedback.classList.add('hidden');
+      answers.replaceChildren();
+      item.choices.forEach((choice, choiceIndex) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 text-left text-sm hover:bg-blue-100 dark:hover:bg-blue-900/50';
+        button.textContent = choice;
+        button.addEventListener('click', () => {
+          feedback.textContent = choiceIndex === item.answer ? 'Correct.' : 'Not quite. Try another answer.';
+          feedback.className = choiceIndex === item.answer ? 'mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'mt-3 text-sm font-semibold text-amber-700 dark:text-amber-300';
+          if (choiceIndex === item.answer) { classroomAnswered = true; answers.querySelectorAll('button').forEach(answerButton => { answerButton.disabled = true; }); }
+        });
+        answers.appendChild(button);
+      });
+    }
+    document.getElementById('classroomNext').addEventListener('click', () => {
+      if (!classroomAnswered) {
+        const feedback = document.getElementById('classroomFeedback');
+        feedback.textContent = 'Answer this question first, then continue.';
+        feedback.className = 'mt-3 text-sm font-semibold text-amber-700 dark:text-amber-300';
+        return;
+      }
+      classroomIndex = (classroomIndex + 1) % classroomChecks.length;
+      renderClassroomCheck();
+    });
+    renderClassroomCheck();
+    // ==================== INITIALIZE ALL MODES ====================
+    initQuiz();
+    renderBlowbagets();
+  </script>
+</body>
+</html>
