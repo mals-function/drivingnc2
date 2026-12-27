@@ -1,12 +1,4 @@
-# Driving NC II reviewer
 
-Open `index.html` in a modern browser. Keep the `sources` folder beside it. For a local HTTP preview, run `node output/playwright/serve.cjs` from this folder and visit http://127.0.0.1:4173.
-
-## Deploy to Render
-
-This repository includes a Render Blueprint in `render.yaml`. Push the project to a GitHub or GitLab repository with `index.html`, `sources/`, and `render.yaml`. In Render, choose **New → Blueprint**, connect that repository, review the `driving-nc2-reviewer` static site, then apply the Blueprint. Its build command copies the HTML and source media into a clean publish folder. Render deploys future commits automatically. See [Render's Blueprint reference](https://render.com/docs/blueprint-spec) and [static site setup](https://render.com/docs/static-sites).
-
-If creating the site from **New → Static Site** instead, set Build Command to `mkdir -p public && cp index.html public/index.html && cp -R sources public/sources` and Publish Directory to `public`.
 
 The site includes three modes: a 50-question practice quiz (question 30 has two separately scored parts), classroom notes and photos with a knowledge check, and two original training videos with topic seeking and short review questions. The video section also has an interactive BLOWBAGETS checklist.
 
